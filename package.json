@@ -1,0 +1,14 @@
+{
+  "name": "arrivi-merce",
+  "private": true,
+  "type": "module",
+  "description": "Registro di lotti e scadenze della merce in arrivo",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "prova": "node strumenti/prova-etichette.mjs prove/foto prove/atteso.csv"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0",
+    "zxing-wasm": "^3.1.9"
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+prove/
+.env
+*.log
+.DS_Store
+supabase/.temp/
+supabase/.branches/

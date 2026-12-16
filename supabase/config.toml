@@ -1,0 +1,6 @@
+# Configurazione minima per la CLI di Supabase (usata dal deploy automatico).
+project_id = "arrivi-merce"
+
+[functions.leggi-etichetta]
+# Solo chi ha fatto l'accesso all'app può usare la funzione (e quindi la chiave API).
+verify_jwt = true

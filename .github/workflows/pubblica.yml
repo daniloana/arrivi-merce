@@ -1,0 +1,85 @@
+# Pubblica tutto a ogni modifica sul ramo main:
+#  1. database e funzione IA su Supabase (solo se il progetto Supabase è configurato)
+#  2. la web app su GitHub Pages
+#
+# Impostazioni da fare una volta sola su GitHub (Settings → Secrets and variables → Actions):
+#   Variables: SUPABASE_PROJECT_ID, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+#   Secrets:   SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, ANTHROPIC_API_KEY
+# Finché non ci sono, l'app viene pubblicata in modalità prova.
+
+name: Pubblica
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pubblica
+  cancel-in-progress: false
+
+jobs:
+  supabase:
+    name: Database e funzione IA
+    runs-on: ubuntu-latest
+    if: ${{ vars.SUPABASE_PROJECT_ID != '' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PROGETTO: ${{ vars.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Aggiorna il database
+        run: supabase db push --remote="$PROGETTO" --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Salva la chiave API di Anthropic nella funzione
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+        run: |
+          umask 077
+          printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" > "$RUNNER_TEMP/segreti.env"
+          supabase secrets set --env-file "$RUNNER_TEMP/segreti.env" --remote="$PROGETTO" --yes
+          rm -f "$RUNNER_TEMP/segreti.env"
+      - name: Pubblica la funzione leggi-etichetta
+        run: supabase functions deploy leggi-etichetta --remote="$PROGETTO" --use-api --yes
+
+  app:
+    name: Web app su GitHub Pages
+    needs: supabase
+    if: ${{ always() && needs.supabase.result != 'failure' && needs.supabase.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scrivi la configurazione
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
+            node -e 'const c={supabaseUrl:process.env.SUPABASE_URL,supabaseKey:process.env.SUPABASE_KEY};require("fs").writeFileSync("web/js/config.js","window.APP_CONFIG = "+JSON.stringify(c)+";\n")'
+            echo "Configurazione scritta per $SUPABASE_URL"
+          else
+            echo "Supabase non configurato: pubblico in modalità prova"
+          fi
+          VERSIONE="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          sed -i "s/__VERSIONE__/$VERSIONE/g" web/sw.js web/js/main.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: pubblica
+        uses: actions/deploy-pages@v4
