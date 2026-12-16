@@ -55,6 +55,11 @@ export class StoreSupabase {
     if (error) throw error;
   }
 
+  async cambiaPassword(nuova) {
+    const { error } = await this.sb.auth.updateUser({ password: nuova });
+    if (error) throw new Error(/should be different/i.test(error.message) ? 'La nuova password è uguale a quella vecchia' : error.message);
+  }
+
   async arriviDelGiorno(giorno) {
     const { data, error } = await this.sb.from('arrivi').select('*')
       .eq('data_arrivo', giorno).order('creato_il', { ascending: true });
@@ -196,6 +201,8 @@ export class StoreDemo {
     scriviDemo(d);
     this.avvisa(d.utente);
   }
+
+  async cambiaPassword() { /* in prova non c'è una password vera */ }
 
   async arriviDelGiorno(giorno) {
     return leggiDemo().righe.filter((r) => r.data_arrivo === giorno);

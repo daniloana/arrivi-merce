@@ -705,6 +705,13 @@ function vistaAltro(vista) {
         <button class="btn" type="submit">Salva nome</button>
       </form>
     </section>
+    ${S.store.demo ? '' : `<section class="pannello">
+      <h3>Cambia password</h3>
+      <form class="modulo" data-f="password">
+        <label>Nuova password (almeno 8 caratteri)<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="btn" type="submit">Cambia password</button>
+      </form>
+    </section>`}
     <section class="pannello">
       <h3>Installa sul telefono</h3>
       <p><b>Android (Chrome):</b> menu ⋮ → <i>Installa app</i> o <i>Aggiungi a schermata Home</i>.</p>
@@ -726,6 +733,17 @@ function vistaAltro(vista) {
     } catch (e) {
       console.error(e);
       avviso('Non riesco a leggere i dati: controlla la connessione', 'errore');
+    }
+  });
+  $('[data-f=password]')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nuova = new FormData(ev.target).get('password');
+    try {
+      await S.store.cambiaPassword(nuova);
+      ev.target.reset();
+      avviso('Password cambiata', 'ok');
+    } catch (e) {
+      avviso(e.message || 'Password non cambiata', 'errore');
     }
   });
   $('[data-f=nome-altro]').addEventListener('submit', async (ev) => {

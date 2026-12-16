@@ -60,7 +60,7 @@ Telefono (web app installabile)                    Supabase (piano gratuito)    
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Settings → Secrets and variables → Actions**:
    - *Variables*: `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`
-   - *Secrets*: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `ANTHROPIC_API_KEY`
+   - *Secrets*: `SUPABASE_ACCESS_TOKEN`, `ANTHROPIC_API_KEY` (e, se serve, `SUPABASE_DB_PASSWORD`)
 3. **Actions → Pubblica → Run workflow** (oppure fai una modifica su `main`).
    Al termine l'app è su `https://<utente>.github.io/<repository>/`.
 
