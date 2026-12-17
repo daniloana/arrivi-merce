@@ -2,8 +2,8 @@
 // la manda a Claude e restituisce prodotto, lotto, scadenza e il resto.
 //
 // La chiave API di Anthropic sta solo qui (variabile ANTHROPIC_API_KEY),
-// mai nell'app sul telefono. Supabase controlla che chi chiama abbia fatto
-// l'accesso (verify_jwt attivo in supabase/config.toml).
+// mai nell'app sul telefono. La funzione risponde solo a chi ha fatto
+// l'accesso all'app (vedi utenteConnesso).
 
 import { ISTRUZIONI, SCHEMA } from './istruzioni.ts';
 
@@ -26,9 +26,33 @@ function risposta(stato: number, corpo: unknown) {
 
 type Codice = { formato?: string; testo?: string; gs1?: string };
 
+// Con le nuove chiavi "publishable" il controllo verify_jwt lascia passare
+// anche chi non ha fatto l'accesso: qui si verifica che il token sia di un
+// utente vero, così nessuno può consumare il credito API dall'esterno.
+async function utenteConnesso(req: Request): Promise<boolean> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+  const url = Deno.env.get('SUPABASE_URL');
+  const apikey = req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  if (!token || !url || !apikey || token === apikey) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey },
+    });
+    if (!r.ok) return false;
+    const utente = await r.json();
+    return typeof utente?.id === 'string' && utente.id.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return risposta(405, { errore: 'Usa POST' });
+
+  if (!(await utenteConnesso(req))) {
+    return risposta(401, { errore: 'Accesso scaduto: esci e rientra nell\'app', ripetibile: false });
+  }
 
   const chiave = Deno.env.get('ANTHROPIC_API_KEY');
   if (!chiave) return risposta(500, { errore: 'Chiave API mancante sul server', ripetibile: false });
