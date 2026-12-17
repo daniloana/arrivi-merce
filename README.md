@@ -38,7 +38,8 @@ Telefono (web app installabile)                    Supabase (piano gratuito)    
 | `supabase/migrations/` | Tabella `arrivi`, permessi, ricerca, bucket delle foto |
 | `supabase/functions/leggi-etichetta/` | La funzione che chiama Claude e le sue istruzioni |
 | `.github/workflows/pubblica.yml` | Pubblicazione automatica a ogni modifica su `main` |
-| `strumenti/` | Banco di prova per misurare la lettura su una cartella di foto |
+| `.github/workflows/manutenzione.yml` | Ogni notte: foto vecchie e pausa per inutilizzo (vedi *Manutenzione*) |
+| `strumenti/` | Banco di prova della lettura e script della manutenzione notturna |
 | `test/` | Test automatici (`npm test`) |
 
 ## Messa in funzione (una volta sola)
@@ -78,9 +79,15 @@ Apri l'indirizzo, entra con email e password, poi installa l'app:
 - **Cambiare modello**: aggiungi il secret `MODELLO_IA` nelle *Edge Function Secrets* di Supabase
   (es. `claude-sonnet-5-5` per letture più accurate ma più costose). Quando un modello viene
   ritirato, basta aggiornare il valore predefinito in `supabase/functions/leggi-etichetta/index.ts`.
-- **Spazio per le foto**: il piano gratuito di Supabase ha 1 GB di archivio; le foto salvate pesano
-  circa 60–120 KB l'una, quindi bastano per circa un anno. Le più vecchie si cancellano da
-  **Storage → etichette**.
+- **Foto vecchie (automatico)**: ogni notte il workflow *Manutenzione* cancella le foto delle merci
+  arrivate più di 90 giorni fa; le righe (prodotto, lotto, scadenza…) restano. Le foto pesano circa
+  70 KB l'una, quindi il GB gratuito di Supabase non si riempie mai.
+- **Pausa per inutilizzo (automatico)**: finché l'app viene usata, la manutenzione notturna tiene
+  sveglio il progetto Supabase (sul piano gratuito si fermerebbe dopo una settimana senza attività).
+  Se nessuno la usa per più di 30 giorni, la manutenzione mette il progetto in pausa: per
+  riattivarlo, pannello di Supabase → progetto → **Resume project** (i dati restano; c'è tempo un anno).
+  Dopo la riattivazione ci sono 3 giorni per usare l'app prima che torni in pausa.
+  I due numeri (`GIORNI_FOTO`, `GIORNI_PAUSA`) si cambiano in `.github/workflows/manutenzione.yml`.
 - **Migliorare la lettura**: modifica `istruzioni.ts` e misura il risultato con il banco di prova
   (sotto) prima di pubblicare.
 
