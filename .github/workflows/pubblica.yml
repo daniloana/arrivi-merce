@@ -86,5 +86,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+      # A volte GitHub non "vede" subito il pacchetto appena caricato e la pubblicazione fallisce.
+      - name: Attendi che il pacchetto sia disponibile
+        run: sleep 15
       - id: pubblica
         uses: actions/deploy-pages@v4
