@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0 # fissata: "latest" a volte fallisce per i limiti di GitHub
       - name: Aggiorna il database
         run: |
           if [ -n "$SUPABASE_DB_PASSWORD" ]; then
